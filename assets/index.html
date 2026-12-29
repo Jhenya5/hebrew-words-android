@@ -25,19 +25,46 @@ progress{accent-color:#ffd17e;width:100%;height:8px;margin:12px 0}
 details{margin-top:16px}summary{cursor:pointer;padding:10px 0}#msg{color:#884210}
 </style>
 <header><strong><b>א</b> Иврит</strong><button id="nik" onclick="toggle()"></button></header>
-<details id="settings"><summary>Озвучка</summary><select id="voice" onchange="localStorage.voice=this.value;voices()"></select></details><p id="msg" role="status"></p>
+<details id="settings"><summary id="soundTitle">Хила · без интернета</summary><select id="voice" onchange="silence();localStorage.voice=this.value;voices()"></select></details><p id="msg" role="status"></p>
 <main id="app"></main>
 <script src="data.js"></script><script>
 const $=id=>document.getElementById(id),L=localStorage,labels=['Предлоги','Вопросы','Служебные'],who=['я','ты · м.','ты · ж.','он','она','мы','вы · м.','вы · ж.','они · м.','они · ж.']
 let n=+L.topic||0,mode=0,deck=[],k=0,wrong=[],chosen=-1,options=[],v='',hard=JSON.parse(L.hard||'[]')
+const player=new Audio()
+function silence(){
+ player.pause()
+ if(window.Native)Native.stopVoice()
+}
 function voices(){
  const list=window.Native?JSON.parse(Native.names()):[]
- v=L.voice||list.find(x=>/hila|הילה/i.test(x))||''
- $('voice').replaceChildren(new Option('Хила · по умолчанию',''),...list.map(x=>new Option(x,x)))
- $('voice').value=L.voice||''
- $('msg').textContent=list.includes(v)?'':(L.voice?'Выбранный голос недоступен.':'Хила недоступна.')+(list.length?' Выберите голос иврита в «Озвучке».':' Нужен голос иврита в настройках синтеза речи Android.')
+ v=L.voice||''
+ $('voice').replaceChildren(new Option('Хила · встроенная',''),...list.map(x=>new Option(x,x)))
+ $('voice').value=v
+ $('soundTitle').textContent=v?'Озвучка · системный голос':'Хила · без интернета'
+ $('msg').textContent=v&&!list.includes(v)?'Выбранный голос недоступен. Выберите встроенную Хилу для работы без сети.':''
 }
-function play(i,j){if(window.Native&&v&&Native.speak(v,A[i][3][j]))return;voices();$('settings').open=true;scrollTo(0,0)}
+async function play(i,j){
+ silence()
+ $('msg').textContent=''
+ if(v){
+  if(window.Native&&Native.speak(v,A[i][3][j]))return
+  $('settings').open=true
+  $('msg').textContent='Голос недоступен. Выберите встроенную Хилу.'
+  scrollTo(0,0)
+  return
+ }
+ const id=10*i+j
+ try{
+  player.src=window.Native?'data:audio/mpeg;base64,'+Native.clip(id):'sound/'+id+'.mp3'
+  await player.play()
+ }catch(e){
+  if(e.name!=='AbortError'){
+   $('msg').textContent='Не удалось воспроизвести запись Хилы.'
+   scrollTo(0,0)
+  }
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
 const clean=s=>s.replace(/[\u0591-\u05bd\u05bf-\u05c7]/g,''),he=s=>'<bdi class="he" lang="he">'+(L.off=='1'?clean(s):s)+'</bdi>'
 function toggle(){L.off=L.off=='1'?0:1;draw()}
 function pick(i){L.topic=n=i;mode=0;draw();scrollTo(0,0)}

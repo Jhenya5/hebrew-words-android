@@ -34,6 +34,17 @@ public class Main extends Activity {
    page.evaluateJavascript("window.voices && voices()",null);
   }));
  }
+ @JavascriptInterface public String clip(int id){
+  if(id<0 || id>=310)return "";
+  try(java.io.InputStream in=getAssets().open("sound/"+id+".mp3");
+      java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+   byte[] buffer=new byte[4096];
+   int count;
+   while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
+   return android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP);
+  }catch(java.io.IOException e){return "";}
+ }
+ @JavascriptInterface public void stopVoice(){if(engine!=null)engine.stop();}
  @JavascriptInterface public String names(){synchronized(voices){return new JSONArray(voices.keySet()).toString();}}
  @JavascriptInterface public boolean speak(String name,String s){
   Voice v;
