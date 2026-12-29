@@ -1,0 +1,73 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:560px;background:#f5f6ef;color:#183d39;font:16px Arial,sans-serif;padding:20px 16px 36px}
+header,nav,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+button,select{font:inherit;color:inherit;background:white;border:1px solid #dce4dc;border-radius:15px;min-height:46px;padding:10px;cursor:pointer}
+header strong{font-size:21px;letter-spacing:-.7px}header b{background:#ffcf74;border-radius:12px;padding:6px 10px;margin-right:6px}
+nav{margin:24px 0 16px}nav button{font-size:13px;flex:1;padding:6px 2px}
+.on,.cta{background:#11665a;color:white;border-color:transparent}
+select,.cta{width:100%;font-weight:bold;font-size:17px}
+.hero{background:#124d45;color:white;border-radius:24px;padding:20px;margin:14px 0;position:relative;overflow:hidden}
+.hero:before{content:'';position:absolute;border:24px solid #ffffff0c;width:150px;height:150px;border-radius:50%;right:-66px;top:-50px;pointer-events:none}
+.hero .cta{background:#ffd17e;color:#253b34;margin-top:16px}
+small,p{line-height:1.45}p{font-size:14px;margin:10px 0;color:#516c68}
+.he{font:normal 27px/1.45 Arial,sans-serif;direction:rtl;unicode-bidi:isolate}
+.hero .he{font-size:36px}
+.row{width:100%;margin:7px 0;padding:10px 12px;text-align:left;min-height:72px}
+.row span:first-child{flex:1;min-width:80px}.row .he{max-width:58%;font-size:25px}
+.row small{display:block;color:#607873;margin-bottom:3px}
+svg{width:21px;flex-shrink:0;fill:#117967}
+h2{font-size:21px;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+.grid button{min-height:84px;font-size:24px}.wide{grid-template-columns:1fr}.wide button{min-height:56px}
+.good{background:#d2f3df;border-color:#228157}.bad{background:#ffe5dd;border-color:#b65335}
+progress{accent-color:#ffd17e;width:100%;height:8px;margin:12px 0}
+details{margin-top:16px}summary{cursor:pointer;padding:10px 0}#msg{color:#884210}
+</style>
+<header><strong><b>א</b> Иврит</strong><button id="nik" onclick="toggle()"></button></header>
+<details id="settings"><summary>Озвучка</summary><select id="voice" onchange="localStorage.voice=this.value;voices()"></select></details><p id="msg" role="status"></p>
+<main id="app"></main>
+<script src="data.js"></script><script>
+const $=id=>document.getElementById(id),L=localStorage,labels=['Предлоги','Вопросы','Служебные'],who=['я','ты · м.','ты · ж.','он','она','мы','вы · м.','вы · ж.','они · м.','они · ж.']
+let n=+L.topic||0,mode=0,deck=[],k=0,wrong=[],chosen=-1,options=[],v='',hard=JSON.parse(L.hard||'[]')
+function voices(){
+ const list=window.Native?JSON.parse(Native.names()):[]
+ v=L.voice||list.find(x=>/hila|הילה/i.test(x))||''
+ $('voice').replaceChildren(new Option('Хила · по умолчанию',''),...list.map(x=>new Option(x,x)))
+ $('voice').value=L.voice||''
+ $('msg').textContent=list.includes(v)?'':(L.voice?'Выбранный голос недоступен.':'Хила недоступна.')+(list.length?' Выберите голос иврита в «Озвучке».':' Нужен голос иврита в настройках синтеза речи Android.')
+}
+function play(i,j){if(window.Native&&v&&Native.speak(v,A[i][3][j]))return;voices();$('settings').open=true;scrollTo(0,0)}
+const clean=s=>s.replace(/[\u0591-\u05bd\u05bf-\u05c7]/g,''),he=s=>'<bdi class="he" lang="he">'+(L.off=='1'?clean(s):s)+'</bdi>'
+function toggle(){L.off=L.off=='1'?0:1;draw()}
+function pick(i){L.topic=n=i;mode=0;draw();scrollTo(0,0)}
+function shuffle(a){for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(a){deck=shuffle([...a]);wrong=[];k=0;next()}
+function next(){mode=1;chosen=-1;let id=deck[k],j=id%10,x=A[Math.floor(id/10)][3],seen=new Set([clean(x[j])])
+options=shuffle([j,...shuffle(P.map((_,i)=>i)).filter(i=>{let s=clean(x[i]);if(seen.has(s))return false;seen.add(s);return true}).slice(0,3)])
+draw();scrollTo(0,0)}
+function answer(i){if(chosen>=0)return;chosen=i;let id=deck[k];hard=hard.filter(a=>a!=id);if(i!=id%10){wrong.push(id);hard.push(id)}L.hard=JSON.stringify(hard);draw()}
+const speaker='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3m12-1v8a5 5 0 000-8m1-5v2a8 8 0 010 14v2a10 10 0 000-18"/></svg>'
+function row(i,j){return '<button class="row" onclick="play('+i+','+j+')"><span><small>'+who[j]+' · '+(L.off=='1'?clean(P[j]):P[j])+'</small>'+A[i][4][j]+'</span>'+he(A[i][3][j])+speaker+'</button>'}
+function draw(){
+ $('nik').textContent='Огласовки '+(L.off=='1'?'○':'✓')
+ let [c,h,u,x,y]=A[n],s=''
+ if(!mode){
+ s='<nav>'+labels.map((l,i)=>'<button class="'+(c==i?'on':'')+'" onclick="pick(A.findIndex(a=>a[0]=='+i+'))">'+l+'</button>').join('')+'</nav><select aria-label="Тема" onchange="pick(+this.value)">'+A.map(([b,h,u],i)=>b==c?'<option value="'+i+'" '+(n==i?'selected':'')+'>'+u+'　⁧'+(L.off=='1'?clean(h):h)+'⁩</option>':'').join('')+'</select>'
+ s+='<section class="hero"><small>Пример · '+who[0]+'</small><div class="line"><strong>'+y[0]+'</strong>'+he(x[0])+'</div><button class="cta" onclick="start(P.map((_,j)=>10*n+j))">Тренировка · 10 вопросов →</button></section>'
+ if(hard.length)s+='<button class="cta" onclick="start(hard)">Повторить трудные · '+hard.length+'</button>'
+ s+='<h2>'+(c==0?'Личные формы':'Фразы по лицам')+'</h2><p>'+[ 'Окончание заменяет местоимение.', 'Вопросительное слово сохраняется. Сравните местоимения и окончания в каждой фразе.', n<24+2?'Сравните окончания для разных лиц.':'Обратите внимание, какая часть фразы меняется.'][c]+' Нажмите на строку, чтобы послушать.</p>'+P.map((_,j)=>row(n,j)).join('')
+ }else{
+ s='<h2><button onclick="pick(n)">← К таблице</button></h2>'
+ if(k==deck.length){
+ s+='<section class="hero">Верно с первой попытки<h1>'+(k-wrong.length)+' из '+k+'</h1><button class="cta" onclick="start('+(wrong.length?'wrong':'deck')+')">'+(wrong.length?'Повторить ошибки':'Ещё раз')+'</button></section>'+wrong.map(id=>row(Math.floor(id/10),id%10)).join('')
+ }else{
+ let id=deck[k],i=Math.floor(id/10),j=id%10,a=A[i]
+ s+='<section class="hero"><div class="line">Переведите на иврит <small>'+(k+1)+' / '+deck.length+'</small></div><progress value="'+(k+(chosen>=0))+'" max="'+deck.length+'"></progress><br><small>'+who[j]+'</small><h2>'+a[4][j]+'</h2></section><div class="grid '+(a[0]==1?'wide':'')+'">'+options.map(o=>'<button onclick="answer('+o+')" class="'+(chosen<0?'':o==j?'good':o==chosen?'bad':'')+'">'+he(a[3][o])+'</button>').join('')+'</div>'
+ if(chosen>=0)s+='<strong>'+(chosen==j?'Верно!':'Правильный ответ')+'</strong>'+row(i,j)+'<button class="cta" onclick="++k==deck.length?draw():next()">'+(k+1==deck.length?'Показать результат':'Следующий вопрос →')+'</button>'
+ }}
+ $('app').innerHTML=s
+}
+voices();draw()
+</script></html>
+
